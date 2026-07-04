@@ -1,0 +1,30 @@
+[project]
+name = "crowd-counting"
+version = "0.1.0"
+description = "WAFNet crowd counting"
+readme = "README.md"
+requires-python = "~=3.13.0"
+dependencies = [
+    "torch==2.6.0",
+    "torchvision==0.21.0",
+    "numpy>=1.26.0",
+    "scipy>=1.13.0",
+    "pillow>=10.3.0",
+    "opencv-python>=4.10.0",
+    "matplotlib>=3.9.0",
+    "tqdm>=4.66.0",
+    "pandas>=2.2.0",
+    "requests>=2.32.0",
+    "pydantic>=2.7.0",
+    "notebook>=7.2.0",
+    "ipykernel>=6.29.0",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu124"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu124" }
+torchvision = { index = "pytorch-cu124" }

@@ -1,0 +1,58 @@
+================================================================================
+WAFNet — Resultados de Treino (ShanghaiTech Part A)
+================================================================================
+
+Dataset:        ShanghaiTech Part A (300 treino / 182 teste)
+Modelo:         WAFNet (WGN + DRN)
+GPU:            NVIDIA GeForce GTX 1650 SUPER (4 GB)
+Métrica:        MAE (erro médio absoluto na contagem) / MSE
+
+ALVO DO ARTIGO (Part A):  MAE = 57.2  |  MSE = 94.1
+--------------------------------------------------------------------------------
+
+AVALIAÇÃO — checkpoints/partA_epoch060.pth
+--------------------------------------------------------------------------------
+Test samples: 182
+
+  MAE : 175.50   (target: 57.2   |  diff: +118.30)
+  MSE : 306.77   (target: 94.1   |  diff: +212.67)
+
+
+EVOLUÇÃO DO MAE AO LONGO DO TREINO
+--------------------------------------------------------------------------------
+  Época   5  ->  MAE = 559     (modelo ainda em "chute médio")
+  Época  50  ->  MAE = 371
+  Época  60  ->  MAE = 175.50  (melhor ponto de teste)
+  Época 200  ->  MAE = 222.66  MSE = 333.35  (resultado final — overfitting leve)
+
+  Observação: queda consistente até a época 60 (559 -> 175), seguida de alta
+  até a época 200 (175 -> 222), padrão típico de overfitting leve. O melhor
+  checkpoint prático é o da época 60, não o final.
+
+
+EVOLUÇÃO DA LOSS DE TREINO (MSE combinada: L1 + 0.8*L2)
+--------------------------------------------------------------------------------
+  Época   1  ->  loss = 0.0930
+  Época  10  ->  loss = 0.0438
+  Época  30  ->  loss = 0.0354
+  Época  50  ->  loss = 0.0301
+  Época  62  ->  loss = 0.0257  (melhor registrado)
+
+
+COMPARAÇÃO COM OUTROS MÉTODOS (Part A, da literatura)
+--------------------------------------------------------------------------------
+  MCNN (2016)        MAE = 110.2
+  CSRNet (2018)      MAE =  68.2
+  WAFNet (artigo)    MAE =  57.2   <- alvo / estado-da-arte
+
+
+NOTAS DE IMPLEMENTAÇÃO
+--------------------------------------------------------------------------------
+  - DRN regride o density map em 1/8 da resolução (convenção CSRNet/MCNN/CAN),
+    em vez de 1/32 como no texto do artigo — escolha justificada por resolução
+    espacial suficiente para representar as cabeças.
+  - Loss: L = L1 + 0.8*L2 (density MSE + 0.8 * weight-map MSE), conforme artigo.
+  - Sigma fixo = 4 na geração do ground-truth (artigo, seção 4.4).
+  - Seleção do melhor checkpoint pelo menor MAE de teste (critério do artigo).
+
+================================================================================

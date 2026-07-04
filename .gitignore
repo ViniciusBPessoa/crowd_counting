@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# uv
+.python-version
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# Dataset e modelos (arquivos grandes)
+data/
+*.h5
+*.hdf5
+*.pkl
+*.pth
+*.pt
+*.onnx
+*.weights
+*.bin
+
+# Logs e outputs
+logs/
+runs/
+output/
+results/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+Artigo/EXPLICACAO_ARTIGO.md
+Artigo/artigo_texto.txt
