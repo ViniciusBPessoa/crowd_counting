@@ -1,2 +1,7 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Arquivos binários (sem conversão de fim de linha)
+*.pdf binary
+*.docx binary
+*.png binary

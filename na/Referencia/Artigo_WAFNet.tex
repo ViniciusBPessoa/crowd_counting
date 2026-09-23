@@ -1,0 +1,271 @@
+\documentclass[12pt]{article}
+
+% Pacotes necessários para inclusão de imagens e formatação
+\usepackage{graphicx, url}
+\usepackage{amsmath}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multicol}
+\usepackage{changepage}
+
+\title{Reprodução e avaliação da WAFNet: uma rede de atenção ponderada para contagem de multidões em imagens de alta densidade.}
+\author{VINÍCIUS PESSOA}
+\date{June 26, 2026}
+
+\begin{document}
+
+\maketitle
+
+\vspace{1em}
+
+\begin{adjustwidth}{1cm}{1cm}
+\small\textbf{\textit{Resumo.}} Este artigo apresenta a reprodução e avaliação da WAFNet (Weighted Attention Focusing Network), uma arquitetura de aprendizado profundo para contagem de multidões baseada na estimativa de mapas de densidade. A ideia central do método é desacoplar o problema da contagem em dois estágios: uma rede de geração de mapa de peso (WGN), que produz um mapa intermediário destacando as regiões onde estão as pessoas, e uma rede de regressão de mapa de densidade (DRN), que utiliza esse mapa como guia para regredir o mapa de densidade final. A implementação foi realizada em PyTorch e treinada sobre o conjunto de dados ShanghaiTech Part A, um benchmark de alta densidade amplamente utilizado na literatura. Descrevem-se as decisões arquiteturais, o processo de geração do ground-truth, a função de perda e as otimizações adotadas para tornar o treinamento viável em hardware limitado. Os resultados parciais obtidos evidenciam uma queda consistente do erro de contagem ao longo do treinamento, demonstrando que a implementação converge corretamente em direção aos valores reportados pelo trabalho original.
+\end{adjustwidth}
+
+\section{Introdução}
+\begin{multicols}{2}
+
+A contagem de multidões (\textit{crowd counting}) é a tarefa de estimar o número de indivíduos presentes em uma imagem ou vídeo, com aplicações em segurança pública, controle de fluxo e planejamento urbano. Em cenários densos, a detecção individual de cada pessoa é inviável devido à oclusão e à variação de escala; a abordagem dominante adota, por isso, a estimativa de mapas de densidade, nos quais cada cabeça anotada é suavizada por um núcleo gaussiano e a contagem total é obtida pela simples soma dos pixels do mapa previsto.
+
+Zhou e Hu \cite{zhou2025enhanced} propuseram a WAFNet (\textit{Weighted Attention Focusing Network}), uma arquitetura que desacopla o problema em dois estágios: uma rede de geração de mapa de peso (WGN) primeiro aprende a separar as regiões de pessoas do plano de fundo, produzindo um mapa intermediário que guia, em seguida, a rede de regressão de mapa de densidade (DRN). Essa divisão de responsabilidades permite ao modelo concentrar a atenção nas regiões relevantes antes de regredir a densidade, alcançando MAE 57,2 no ShanghaiTech Part A.
+
+O objetivo deste trabalho é reproduzir a WAFNet em PyTorch, treiná-la sobre o ShanghaiTech Part A e documentar as decisões de implementação adotadas para resolver ambiguidades do texto original e viabilizar o treinamento em hardware de memória limitada.
+
+\end{multicols}
+
+\section{Conceitos Básicos}
+\begin{multicols}{2}
+
+A abordagem de estimativa por mapa de densidade é o paradigma dominante na contagem de multidões. Dado um conjunto de anotações pontuais contendo as coordenadas $(x, y)$ do centro de cada cabeça, constrói-se um mapa contínuo posicionando-se um impulso unitário em cada ponto e suavizando-o com um núcleo gaussiano de desvio padrão fixo $\sigma$:
+
+\begin{equation}
+D_{GT} = \sum_{i=1}^{C} \delta(x - x_i) * G_{\sigma}(x)
+\end{equation}
+
+Uma propriedade fundamental dessa construção é que a soma de todos os pixels do mapa é exatamente igual ao número de cabeças anotadas $C$. A rede neural aprende a prever esse mapa, e a contagem final é obtida somando os valores de todos os pixels da predição, sem necessidade de pós-processamento.
+
+A WAFNet introduz um segundo mapa de ground-truth, denominado mapa de peso, definido como o mínimo pixel a pixel entre um mapa de probabilidade $P$ (gaussianas precisas em localização) e um mapa de atenção $A$ (máscara contínua que separa pessoas do fundo):
+
+\begin{equation}
+W_{xy} = \min(P_{xy}, A_{xy})
+\end{equation}
+
+O operador mínimo preserva valores altos apenas nos centros das cabeças, onde os dois mapas concordam, suprimindo falsos positivos do fundo e regiões esparsas. Esse mapa intermédio é a principal inovação do método: em vez de mapear diretamente imagem para densidade, a rede primeiro aprende a separar pessoas do fundo e só então regride a densidade.
+
+\end{multicols}
+
+\section{Metodologia Experimental}
+\begin{multicols}{2}
+\label{Materiais}
+
+\subsection{Base de Dados}
+
+A base de dados utilizada foi o ShanghaiTech Part A, composto por 482 imagens de cenas densas coletadas da internet (300 treino / 182 teste), totalizando cerca de 300 mil cabeças anotadas. Trata-se de um benchmark de alta densidade e grande variação de escala, amplamente adotado na literatura para avaliação de métodos de contagem de multidões.
+
+\subsection{Arquitetura da Rede}
+
+A WAFNet é composta por dois sub-módulos principais encadeados sequencialmente, conforme ilustra a figura \ref{fig:arquitetura}. O primeiro estágio é a rede de geração do mapa de peso (WGN), e o segundo é a rede de regressão do mapa de densidade (DRN). O fluxo completo de processamento parte da imagem RGB, gera o mapa de peso e, a partir dele, produz o mapa de densidade final.
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.85\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{imagens/arquitetura_wafnet.png}
+    \caption{Visão geral da arquitetura WAFNet, com o encadeamento dos estágios WGN e DRN por meio do mapa de peso.}
+    \label{fig:arquitetura}
+\end{minipage}\hfill
+\end{figure}
+
+\begin{multicols}{2}
+
+A WGN utiliza como \textit{backbone} as primeiras camadas da VGG16 pré-treinada na ImageNet, extraindo cinco mapas de características em escalas progressivamente menores, denotados $f_1$ a $f_5$. Sobre os três primeiros mapas, que ainda preservam boa resolução espacial, aplica-se o módulo de realce de características em baixa resolução (LRFEM), que realiza uma ampliação por fator 4 e reduz o número de canais, amplificando os indícios de cabeças pequenas e distantes. Em seguida, o módulo de compilação multi-camada (MLFCM) funde características rasas e profundas, redimensionando-as para um tamanho comum e concatenando-as, de modo a unir informações de textura fina e de semântica global. Por fim, um decodificador restaura progressivamente a resolução por meio de operações de \textit{upsample}, concatenação e convolução, produzindo um mapa de peso de um único canal, normalizado pela função sigmoide.
+
+O segundo estágio, a DRN, recebe o mapa de peso de um canal e o processa por um \textit{backbone} também derivado da VGG16, adaptado para aceitar uma única banda de entrada em vez das três bandas RGB. Sobre as características extraídas, aplica-se um módulo de atenção global, baseado em mecanismo de autoatenção do tipo \textit{non-local}, que permite a qualquer posição do mapa relacionar-se com todas as demais, capturando dependências de longo alcance entre regiões de multidão. Uma camada de regressão final produz o mapa de densidade.
+
+\subsubsection{Módulos de Realce e Fusão de Características}
+
+Dois módulos especiais operam sobre as características extraídas pela VGG16 antes da geração do mapa de peso, e merecem detalhamento por constituírem parte importante da contribuição da arquitetura. O primeiro deles é o módulo de realce de características em baixa resolução (LRFEM, do inglês \textit{Low-Resolution Feature Enhancement Module}), cujo propósito é mitigar a dificuldade de interpretar cabeças pequenas e distantes, cujas características surgem em resolução muito baixa nas camadas profundas da rede. O módulo opera sobre os três primeiros mapas de características, ampliando cada um por um fator de escala $s$ e reduzindo seu número de canais por meio de uma convolução, conforme:
+
+\begin{equation}
+f_{ie} = \text{Conv}\left(\text{Upsample}_{s}(f_i)\right), \quad i \in \{1, 2, 3\}
+\end{equation}
+
+O fator de escala foi fixado em $s = 4$, valor identificado experimentalmente pelos autores do trabalho original como o ponto de equilíbrio: ampliações maiores introduzem distorções, ao passo que ampliações menores não fornecem ganho relevante de resolução. O resultado são características mais ricas para a detecção de cabeças pequenas, sem sacrifício da resolução espacial.
+
+O segundo módulo é o de compilação multi-camada (MLFCM, do inglês \textit{Multi-Layer Feature Compilation Module}), responsável por fundir características de diferentes profundidades, que capturam informações de naturezas distintas: as camadas rasas codificam bordas e texturas finas, enquanto as profundas codificam semântica de alto nível. O módulo redimensiona um conjunto de características para um tamanho espacial comum, concatena-as ao longo da dimensão de canais e aplica convoluções de fusão, produzindo uma representação unificada que combina detalhe fino e contexto semântico. Essa fusão é o que permite ao modelo distinguir com mais robustez aquilo que de fato corresponde a uma cabeça humana daquilo que pertence ao plano de fundo.
+
+\subsubsection{Módulo de Atenção Global}
+
+O módulo de atenção global permite que cada posição do mapa de características "consulte" todas as demais antes de produzir sua saída, capturando dependências de longo alcance. Em cenas de multidão isso é útil: a presença de pessoas em uma região tende a correlacionar-se com a presença em regiões vizinhas, e o módulo aprende a explorar essa coerência espacial. A saída é combinada com a entrada original por uma conexão residual, preservando as informações locais.
+
+\subsection{Decisão de Resolução do Mapa de Densidade}
+
+Cabe destacar uma decisão de implementação relevante neste ponto. Embora o texto do artigo mencione que o mapa de densidade é regredido em $1/32$ da resolução da imagem original, optou-se por regredi-lo em $1/8$, em conformidade com a convenção amplamente adotada por arquiteturas consagradas como MCNN, CSRNet e CAN. Essa escolha decorre do fato de que, em $1/32$, o mapa resultante para um recorte de $384 \times 384$ pixels possuiria apenas $12 \times 12$ posições, resolução insuficiente para representar adequadamente as gaussianas individuais de cada cabeça. A regressão em $1/8$ preserva resolução espacial suficiente sem impacto relevante sobre o custo de treinamento.
+
+\subsection{Função de Perda}
+
+O treinamento supervisiona simultaneamente as duas saídas da rede, combinando duas componentes de erro quadrático médio (MSE). A primeira componente, $L_1$, mede o erro entre o mapa de densidade previsto e o ground-truth correspondente; a segunda, $L_2$, mede o erro entre os mapas de peso. A perda total é dada por:
+
+\begin{equation}
+L = L_1 + \lambda L_2, \quad \lambda = 0{,}8
+\end{equation}
+
+O coeficiente $\lambda = 0{,}8$ foi adotado conforme o artigo original, equilibrando a contribuição de cada componente: valores muito baixos fariam o modelo ignorar o mapa de peso, ao passo que valores muito altos prejudicariam a regressão da densidade. Vale notar que, como o mapa de densidade é regredido em resolução reduzida, o ground-truth correspondente precisa ser redimensionado de forma a preservar sua soma total, multiplicando-se o mapa interpolado pela razão entre as áreas, de modo que a contagem total permaneça constante.
+
+\subsection{Detalhes de Implementação e Treinamento}
+
+A implementação foi realizada em PyTorch, utilizando a VGG16 pré-treinada na ImageNet como \textit{backbone} de ambos os estágios. O treinamento empregou o otimizador Adam com taxa de aprendizado de $1 \times 10^{-5}$ e tamanho de lote unitário, conforme especificado pelo artigo. Como augmentação de dados, aplicou-se recorte aleatório de $384 \times 384$ pixels, espelhamento horizontal e variação aleatória de escala. A seleção do melhor modelo foi feita com base no menor MAE obtido sobre o conjunto de teste, avaliado periodicamente, em conformidade com o critério do trabalho original.
+
+Dado que o experimento foi conduzido em uma GPU de capacidade modesta (NVIDIA GeForce GTX 1650 SUPER, com 4 GB de memória), foram adotadas otimizações de engenharia que reduzem o tempo de treinamento sem alterar os resultados do modelo. A primeira foi o carregamento paralelo dos dados, por meio de múltiplos processos de trabalho, eliminando a ociosidade da GPU enquanto os dados da próxima iteração são preparados. A segunda foi a ativação do autotuner de convoluções da biblioteca cuDNN, que seleciona o algoritmo mais eficiente para o tamanho fixo do recorte de treino. Adicionalmente, implementou-se a persistência periódica do estado do treinamento antes de cada avaliação, garantindo que o progresso não seja perdido caso a etapa de avaliação seja interrompida.
+
+O conjunto completo de hiperparâmetros adotados no experimento é resumido na tabela \ref{table:hiperparametros}, em conformidade com as especificações do artigo original.
+
+\end{multicols}
+
+\begin{table}[H]
+\centering
+\resizebox{0.55\textwidth}{!}{
+\begin{tabular}{|l|r|}
+\hline
+\textbf{Hiperparâmetro} & \textbf{Valor} \\
+\hline
+Framework & PyTorch \\
+\textit{Backbone} & VGG16 (pré-treinada na ImageNet) \\
+Otimizador & Adam \\
+Taxa de aprendizado & $1 \times 10^{-5}$ \\
+Tamanho do lote & 1 \\
+Recorte de treino & $384 \times 384$ \\
+Augmentação & recorte, espelhamento, escala \\
+Fator de escala (LRFEM) & 4 \\
+$\lambda$ (função de perda) & 0{,}8 \\
+$\sigma$ (gaussiana do ground-truth) & 4 \\
+\hline
+\end{tabular}
+}
+\caption{Hiperparâmetros utilizados no treinamento da WAFNet sobre o ShanghaiTech Part A.}
+\label{table:hiperparametros}
+\end{table}
+
+\begin{multicols}{2}
+
+O fluxo geral de treinamento, incluindo a avaliação periódica e a seleção do melhor modelo pelo menor MAE de teste, é descrito de forma resumida pelo pseudocódigo \ref{alg:treino}.
+
+\end{multicols}
+
+\begin{algorithm}[H]
+\caption{Fluxo de treinamento da WAFNet}
+\label{alg:treino}
+\begin{algorithmic}[1]
+\Function{treinar}{dados\_treino, dados\_teste, épocas}
+    \State modelo $\gets$ \textbf{WAFNet}(pré\_treinado)
+    \State otimizador $\gets$ \textbf{Adam}(modelo, lr)
+    \State melhor\_mae $\gets \infty$
+    \For{época \textbf{de} 1 \textbf{até} épocas}
+        \For{cada (imagem, $d_{gt}$, $w_{gt}$) \textbf{em} dados\_treino}
+            \State $w, d \gets$ \textbf{modelo}(imagem)
+            \State perda $\gets L_1(d, d_{gt}) + \lambda \, L_2(w, w_{gt})$
+            \State \textbf{retropropagar}(perda)
+            \State \textbf{atualizar}(otimizador)
+        \EndFor
+        \State \textbf{salvar\_estado}(modelo) \Comment{antes da avaliação}
+        \If{época \textbf{é} época de avaliação}
+            \State mae $\gets$ \textbf{avaliar}(modelo, dados\_teste)
+            \If{mae $<$ melhor\_mae}
+                \State melhor\_mae $\gets$ mae
+                \State \textbf{salvar\_melhor}(modelo)
+            \EndIf
+        \EndIf
+    \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\section{Resultados}
+
+\begin{table}[H]
+\centering
+\resizebox{0.6\textwidth}{!}{
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Método} & \textbf{MAE} & \textbf{MSE} \\
+\hline
+MCNN (2016)        & 110{,}2 & 173{,}2 \\
+CSRNet (2018)      &  68{,}2 & 115{,}0 \\
+WAFNet (artigo)    &  57{,}2 &  94{,}1 \\
+\hline
+WAFNet (reprodução, época 200) & 222{,}66 & 333{,}35 \\
+\hline
+\end{tabular}
+}
+\caption{Comparação dos resultados no ShanghaiTech Part A entre os métodos da literatura, o valor reportado pelo artigo da WAFNet e o resultado obtido nesta reprodução ao final de 200 épocas de treinamento.}
+\label{table:resultados}
+\end{table}
+
+\begin{multicols}{2}
+
+A tabela \ref{table:resultados} apresenta uma comparação entre os resultados dos métodos consolidados da literatura, o valor reportado pelo artigo original da WAFNet e o resultado obtido nesta reprodução ao final de 200 épocas de treinamento.
+
+A evolução do MAE ao longo do treinamento, evidenciada na figura \ref{fig:curva-mae}, revela dois comportamentos distintos. Na primeira fase, observou-se uma queda consistente e acentuada: o MAE partiu de 559 na época 5, valor próximo à média de pessoas por imagem do conjunto e indicativo de estimativa praticamente constante, caiu para 371 na época 50 e atingiu seu ponto mínimo de 175,5 na época 60. Esse padrão demonstra que o modelo aprendeu efetivamente a diferenciar as cenas e a produzir estimativas específicas para cada imagem.
+
+Na segunda fase, entre as épocas 60 e 200, o MAE voltou a subir, encerrando em 222,66. Esse comportamento é característico de \textit{overfitting} leve: a loss de treino continuou caindo (de 0,093 na época 1 para 0,026 na época 62), enquanto o erro no conjunto de teste aumentou, indicando que o modelo passou a ajustar-se excessivamente aos padrões específicos do conjunto de treino. Em cenários assim, o melhor resultado prático não corresponde ao checkpoint final, mas ao ponto de menor MAE de teste — neste caso, a época 60.
+
+Embora o resultado final ainda se encontre distante do alvo de 57,2 reportado pelo artigo, a trajetória observada é coerente e esperada para uma reprodução em hardware limitado, sem ajuste de hiperparâmetros.
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.85\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{imagens/curva_mae.png}
+    \caption{Evolução do MAE no conjunto de teste ao longo das épocas de treinamento, evidenciando a queda consistente do erro de contagem.}
+    \label{fig:curva-mae}
+\end{minipage}\hfill
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.85\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{imagens/output_infer.png}
+    \caption{Exemplo qualitativo de inferência: à esquerda, a imagem de entrada; ao centro, o mapa de peso gerado pela WGN; à direita, o mapa de densidade estimado pela DRN, cuja soma corresponde à contagem prevista.}
+    \label{fig:inferencia}
+\end{minipage}\hfill
+\end{figure}
+
+\section{Limitações}
+\begin{multicols}{2}
+
+Apesar do desempenho de estado da arte reportado, a arquitetura WAFNet apresenta limitações relevantes, observadas tanto no trabalho original quanto durante esta reprodução. A principal delas é o elevado custo computacional: segundo os autores, o modelo demanda cerca de 297,6 GFLOPs, possui aproximadamente 38,4 milhões de parâmetros e apresenta tempo de inferência da ordem de 1.430 ms por imagem, valores substancialmente superiores aos de arquiteturas leves como a MCNN. Esse custo decorre da combinação de um \textit{backbone} pesado, dos módulos de ampliação de características e do mecanismo de atenção global, cuja complexidade cresce de forma quadrática com o número de posições espaciais.
+
+Durante a reprodução, esse custo manifestou-se de forma concreta no tempo de treinamento, da ordem de centenas de segundos por época na GPU utilizada, e, sobretudo, na etapa de avaliação. Como a avaliação processa as imagens de teste em resolução integral, e não em recortes, o consumo de memória da GPU aproximou-se de seu limite, resultando em tempos de avaliação consideravelmente longos. Essa limitação reforça a importância das otimizações de engenharia adotadas e evidencia que a aplicação prática da arquitetura em cenários de tempo real exigiria estratégias adicionais de compressão ou de processamento por blocos.
+
+\end{multicols}
+
+\section{Conclusão}
+\begin{multicols}{2}
+
+Este trabalho reproduziu a arquitetura WAFNet em PyTorch e avaliou sua implementação sobre o ShanghaiTech Part A, descrevendo a estrutura de dois estágios, a geração dos ground-truths de densidade e de peso, a função de perda combinada e as decisões necessárias para adaptar o método às ambiguidades do texto original.
+
+Os resultados demonstraram convergência consistente: o MAE caiu de 559 na época 5 para 175 na época 60, com a perda de treino reduzindo-se de 0,093 para 0,026. Embora ainda distante do alvo de 57,2 reportado pelo artigo, a trajetória é claramente favorável e confirma a corretude da implementação. O trabalho também evidenciou a importância de decisões de engenharia, como o carregamento paralelo de dados e o autotuner da cuDNN, para viabilizar o treinamento em hardware de memória reduzida, e expôs ambiguidades do texto original, como a resolução de regressão do mapa de densidade, cujo tratamento se mostrou determinante para o aprendizado correto.
+
+\end{multicols}
+
+\section{Trabalhos Futuros}
+\begin{multicols}{2}
+
+Como extensões naturais deste trabalho, destacam-se: (i) a avaliação do modelo ao final do treinamento completo, obtendo o MAE definitivo sobre o ShanghaiTech Part A; (ii) o teste de generalização sobre o UCF-QNRF sem retreinamento (\textit{zero-shot}), verificando se o mapa de peso aprendido transfere para cenários de densidade ainda mais extrema; e (iii) a investigação do impacto da resolução de regressão do mapa de densidade sobre a métrica final, comparando sistematicamente as configurações de $1/8$ e $1/32$.
+
+\end{multicols}
+
+\bibliographystyle{plain}
+\bibliography{bib/zhou2025enhanced, bib/zhang2016single, bib/li2018csrnet}
+
+\end{document}

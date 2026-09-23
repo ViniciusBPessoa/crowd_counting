@@ -1,0 +1,491 @@
+\documentclass[12pt]{article}
+
+% Pacotes necessários para inclusão de imagens e formatação
+\usepackage{graphicx, url}
+\usepackage{amsmath}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage[utf8]{inputenc} 
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{multicol}
+\usepackage{changepage}
+
+\title{Estratégia evolutiva: uma abordagem não convencional para classificação de questões de linguagem natural.}
+\author{IRLAN ANDRADE \and VINÍCIUS PESSOA}
+\date{April 20, 2024}
+
+\begin{document}
+
+\maketitle
+
+\begin{adjustwidth}{1cm}{1cm}
+\small\textbf{\textit{Abstract.}} The article discusses the application of text mining and artificial intelligence techniques to the classification of natural language questions. The main objective is to evaluate the accuracy of different machine learning models, comparing traditional methods such as Logistic Regression and Random Forest with more advanced techniques such as neural networks and evolutionary algorithms. The research uses ENEM questions from 2020 to 2023 to train and test the models, seeking to identify the challenges and limitations of each approach in automatic classification by area of knowledge. The results provide valuable insights for choosing the most effective models and for future improvements in the field.
+\end{adjustwidth}
+
+\vspace{1em}
+
+\begin{adjustwidth}{1cm}{1cm}
+\small\textbf{\textit{Resumo.}} O artigo discute a aplicação de técnicas de mineração de texto e inteligência artificial para a classificação de questões em linguagem natural. O objetivo principal é avaliar a precisão de diferentes modelos de aprendizado de máquina, comparando métodos tradicionais, como Regressão Logística e Random Forest, com técnicas mais avançadas, como redes neurais e algoritmos evolutivos. A pesquisa utiliza questões do ENEM entre 2020 e 2023 para treinar e testar os modelos, buscando identificar os desafios e limitações de cada abordagem na classificação automática por área de conhecimento. Os resultados fornecem insights valiosos para a escolha de modelos mais eficazes e para futuras melhorias no campo.
+\end{adjustwidth}
+
+\section{Introdução}
+\begin{multicols}{2}
+
+A classificação automática de textos é uma tarefa central em inúmeras áreas da ciência da computação e da inteligência artificial \cite{korde2012text}, com aplicações que vão desde a recomendação de conteúdos e organização de grandes volumes de informação até a categorização de dados textuais não estruturados \cite{do gra2022complete}. No entanto, quando aplicada ao campo da educação, particularmente à classificação de questões de provas em linguagem natural, surgem desafios que aumentam significativamente a complexidade do problema. As questões, frequentemente ambíguas e diversas, contêm nuances que dificultam a aplicação de técnicas tradicionais de aprendizado de máquina, exigindo abordagens mais sofisticadas e flexíveis para obter resultados satisfatórios.
+
+A crescente demanda por soluções automáticas em ambientes educacionais, como a classificação de questões de exames, impulsiona o desenvolvimento de novos métodos que não só melhorem a precisão das classificações, mas também sejam capazes de lidar com a diversidade dos dados textuais. Neste contexto, a adoção de uma estratégia evolutiva surge como uma alternativa promissora. Enquanto os métodos convencionais, como Regressão Logística e Random Forest, demonstram eficiência em tarefas de classificação mais simples, técnicas evolutivas — que se baseiam em princípios de evolução natural para a otimização de soluções — oferecem vantagens potenciais em cenários onde a complexidade dos dados requer uma abordagem adaptativa e robusta.
+
+Estratégias evolutivas, no âmbito de inteligência artificial \cite{goldberg2013genetic}, são inspiradas no processo de seleção natural \cite{albadr2020genetic} postulado por Charles Darwin, onde soluções candidatas evoluem e se refinam ao longo de várias gerações, gerando indivíduos mais aptos para resolver um problema específico. Aplicadas à classificação de questões em linguagem natural, essas técnicas permitem a criação de modelos capazes de explorar um amplo espectro de possíveis soluções, adaptando-se de forma iterativa e dinâmica à estrutura dos dados. Essa abordagem se diferencia de métodos mais tradicionais por sua capacidade de "aprender" com falhas e gerar soluções progressivamente melhores ao longo do tempo.
+
+A evolução da inteligência artificial nos últimos anos trouxe à tona técnicas mais sofisticadas, como redes neurais densas e algoritmos generativos, que são frequentemente considerados o estado da arte em tarefas de classificação de textos e reconhecimento de padrões. Contudo, essas técnicas nem sempre garantem o melhor desempenho em cenários onde os dados são ruidosos, ambíguos ou limitados, como é o caso de muitos conjuntos de dados de linguagem natural ou históricos de falhas. Por outro lado, algoritmos evolutivos, ao permitirem a evolução constante de suas soluções, oferecem uma abordagem mais flexível, adaptando-se às características específicas dos dados e explorando um espaço de soluções muito mais amplo do que os métodos tradicionais.
+
+Este trabalho tem como objetivo propor um algoritmo evolutivo, além de avaliar a eficácia de diferentes técnicas de aprendizado de máquina, comparando métodos tradicionais, como Regressão Logística, Random Forest e Naive Bayes \cite{campos2019text, hai2023evaluation, shah2020comparative}, com estratégias mais avançadas, como redes neurais densas \cite{qiang2022tiny}, algoritmos generativos \cite{ekolle2023genco, guven2024performance} e o próprio algoritmo proposto. A pesquisa utiliza um conjunto de questões do ENEM (Exame Nacional do Ensino Médio) dos anos de 2020 a 2023, treinando e testando os modelos para classificar as questões por área de conhecimento. Essa análise permitirá uma comparação detalhada do desempenho de cada abordagem, destacando as vantagens e limitações das técnicas utilizadas.
+
+A abordagem evolutiva adotada neste estudo busca otimizar o processo de classificação, não apenas através da exploração de diversas configurações de modelos de aprendizado de máquina, mas também através da adaptação contínua dos parâmetros \cite{asgarnezhad2022new} e das arquiteturas das redes neurais utilizadas \cite{mirjalili2019genetic}. Assim, espera-se que a estratégia evolutiva consiga superar as limitações impostas por métodos mais rígidos e oferecer um desempenho superior em cenários onde a variabilidade dos dados é um fator crítico.
+
+Espera-se que os resultados deste estudo forneçam insights valiosos sobre a adequação de diferentes modelos de aprendizado de máquina para a tarefa de classificação automática de questões de exames, além de contribuir para o avanço do campo, propondo uma solução robusta e escalável para a classificação de dados textuais complexos. O uso de algoritmos evolutivos, por sua vez, representa uma tentativa de explorar novas fronteiras na busca por modelos de classificação mais eficientes e adaptáveis, fornecendo uma base sólida para futuras pesquisas e aplicações em áreas que lidam com dados não estruturados.
+
+\end{multicols}
+\section{Perguntas de Pesquisa}
+\begin{multicols}{2}
+
+Este estudo compara diferentes abordagens de classificação no contexto da mineração de texto utilizando técnicas de machine learning para classificar questões do ENEM. A análise abrange desde métodos mais simples, como Random Forest e Regressão Logística, até técnicas mais avançadas, como redes neurais, modelos generativos e algoritmos genéticos. Embora as técnicas modernas tragam avanços significativos, os métodos tradicionais ainda demonstram resultados competitivos na classificação de texto. O estudo também discute as limitações encontradas nas implementações desses diferentes modelos. Com isso, nosso objetivo é responder às seguintes questões:
+
+\begin{enumerate}
+    \item Qual modelo de machine learning apresenta o melhor desempenho na classificação automática de questões do ENEM por área de conhecimento (Ciências da Natureza, Ciências Humanas, Matemática, e Linguagens)?
+    \item Quais são os desafios específicos na classificação de questões do ENEM com métodos tradicionais como Random Forest e Regressão Logística em comparação com técnicas mais avançadas, como redes neurais e modelos generativos?
+    \item Até que ponto os modelos generativos são eficazes na compreensão do contexto e na classificação de questões do ENEM, especialmente em questões que exigem interpretação de texto e raciocínio crítico?
+    \item Quais são as limitações dos diferentes modelos de machine learning na classificação de questões complexas do ENEM?
+\end{enumerate}
+
+Essas perguntas são fundamentais para entender a eficácia e o potencial das diferentes técnicas de machine learning na classificação de questões do ENEM. Compreender esses aspectos é crucial para o desenvolvimento de algoritmos mais precisos e eficientes na classificação de texto, especialmente em domínios que envolvem textos não estruturados, como o contexto educacional.
+
+\end{multicols}
+\section{Trabalhos Relacionados}
+\begin{multicols}{2}
+
+Diversos estudos têm investigado a aplicação de técnicas de aprendizado de máquina em tarefas de classificação de texto. Entre eles, Kamath et al. (2018)\cite{kamath2018comparative} realizaram um estudo comparativo entre abordagens tradicionais de aprendizado de máquina, como Naive Bayes e SVM, e técnicas de deep learning, como redes neurais convolucionais (CNN) e redes neurais recorrentes (RNN), para a classificação de textos longos. Os resultados mostraram que as abordagens baseadas em deep learning tendem a superar os métodos tradicionais, especialmente em conjuntos de dados complexos e grandes. No entanto, os métodos tradicionais ainda são competitivos, especialmente em contextos onde a quantidade de dados é limitada ou o custo computacional é uma preocupação significativa.
+
+O estudo de Wagh et al. (2021)\cite{wagh2021comparative}, complementa essa análise ao revisitar a classificação de documentos longos utilizando uma ampla gama de algoritmos desde o já citado Naive Bayes, até arquiteturas mais complexas como BERT. A pesquisa mostra que a classificação de documentos longos é uma tarefa relativamente simples para métodos mais básicos, sugerindo que a escolha do algoritmo deve considerar o equilíbrio entre desempenho e custo computacional.
+
+Além de observar o desempenho dos algoritmos, é fundamental compreender por que sua utilização é necessária. O estudo de Hassan et al. (2022) \cite{hassan2022analytics} discute, entre outros aspectos, como a classificação de textos em linguagem natural pode ser uma medida eficaz para a extração de informações e a tomada de decisões em áreas cruciais, como a medicina, citando o caso da COVID-19, o meio ambiente e o desenvolvimento sustentável. Esse tipo de abordagem tem sido de grande auxílio para pesquisadores tendo em vista que os modelos de machine learning são capazes de lidar com volumes enormes e vareados de dados, logo denotando a importância da automação na analise textual.
+
+
+
+\end{multicols}
+\section{Metodologia Experimental}
+\begin{multicols}{2}
+\label{Materiais}
+
+\subsection{Base de Dados}
+
+A base de dados utilizada neste estudo foi retirada do site do \href{https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem/provas-e-gabaritos}{Gov.br} em questões do ENEM (Exame Nacional do Ensino Médio) dos anos de 2020 a 2023, fornecidas pelo Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira (INEP). Esta base contém aproximadamente 740 questões distribuídas em diferentes áreas de conhecimento.
+
+Na fase inicial, a análise dos microdados do ENEM concentrou-se nas provas digitais a partir de 2020. Verificou-se que essas provas seguem a estrutura de uma questão por página em formato PDF, o que facilita a extração de dados. Além disso, a prova do ENEM de 2023 estava disponível em um arquivo de texto (\texttt{.txt}), o que também contribuiu para simplificar o processo.
+
+As provas analisadas contêm um total de 185 questões por ano, sendo 5 questões adicionais referentes às provas de Inglês e Espanhol. O objetivo estabelecido é extrair e processar o texto de 740 questões ao longo de quatro anos (2020-2023), utilizando bibliotecas de Python para realizar tarefas como extração de texto de PDFs, organização da estrutura das questões, remoção de \textit{stopwords}, criação de \textit{embeddings}, e separação dos dados em conjuntos de treino e teste.
+
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.85\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{imagens/comparacao_dataset.png}
+    \caption{Distribuição das questões por área de conhecimento.}
+    \label{fig:distribuicao-questoes}
+\end{minipage}\hfill
+\end{figure}
+
+\begin{multicols}{2}
+
+As questões serão classificadas em quatro áreas de conhecimento: Ciências Humanas, Ciências da Natureza, Linguagens e Matemática.
+
+A distribuição planejada das questões inclui 180 questões para cada área de Ciências Humanas, Ciências da Natureza e Matemática, e 200 questões para a área de Linguagens, resultando em uma base de dados relativamente balanceada, vide figura \ref{fig:distribuicao-questoes}.
+
+Além disso, analisamos a presença de falhas no dataset e como elas se agrupam, falhas essas que consistem em espaços em branco no dataset, que implica que originalmente há uma imagem para representar o enunciado ou alternativa. Nessa análise, observou-se que embora não houvesse falhas nos enunciados das questões, as falhas predominavam quase que exclusivamente nas áreas de Matemática e Ciências da Natureza, como mostra a figura \ref{fig:distribuicao-erros}. Esse padrão sugere que pode, ou não, haver um impacto na qualidade da classificação quando essas falhas estão presentes.
+
+
+\end{multicols}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.85\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{imagens/busca_erros.png}
+    \caption{Desatribuição das falhas de captura por área de conhecimento.}
+    \label{fig:distribuicao-erros}
+\end{minipage}
+\end{figure}
+
+\begin{multicols}{2}
+
+Na exploração dos dados, a biblioteca PyPDF2 foi utilizada, permitindo a identificação de algumas anomalias nos PDFs das provas de 2020 a 2022. Por exemplo, foram observadas alternativas "A" coladas aos enunciados, sem a devida quebra de linha (\texttt{\textbackslash n}), e em algumas provas de 2021 e 2022, a área de conhecimento aparecia com uma formatação incorreta, como "Ciências da Natureza e suas Tecnologias".
+
+\subsubsection{Tratamento}
+
+Para contornar essas questões, uma solução baseada em expressões regulares (\textit{regex}) foi implementada, segmentando os blocos de texto das questões, que sempre iniciavam com "Questão - XXX...". As últimas cinco linhas de cada bloco foram tratadas como alternativas. Inicialmente, duas bases de dados foram geradas: uma com enunciados e alternativas separadas, e outra com o texto combinado em uma única coluna.
+
+A prova de 2023, disponível em um arquivo \texttt{.txt}, apresentou menos complicações, pois as questões eram facilmente identificáveis pelo prefixo "QUESTÃO XXX". No entanto, as questões de Inglês e Espanhol, que vieram em PDFs separados, resultaram em questões duplicadas, o que foi posteriormente corrigido.
+
+Foi adicionada a tag "possível imagem" nas células vazias para tratar possíveis imagens não capturadas na extração de texto, auxiliando na preparação do texto para o pré-processamento.
+
+\end{multicols}
+
+\subsubsection{Pré-processamento}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.8\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{imagens/diagram.png}
+    \caption{Diagrama ilustrando o pré-processamento dos dados.}
+    \label{fig:diagrama}
+\end{minipage}\hfill
+\end{figure}
+
+\begin{multicols}{2}
+
+O algoritmo usado nesse estudo para o pre-processamento textual, realiza uma série de etapas para pré-processar um texto de entrada, adequando-o para aplicações como análise de texto ou modelagem de linguagem.
+
+Primeiramente, o texto é convertido para letras minúsculas e tem sua pontuação removida, o que facilita o processamento subsequente. Em seguida, o texto é tokenizado, ou seja, dividido em unidades menores (tokens), que normalmente correspondem a palavras ou caracteres individuais.
+
+Para reduzir a dimensionalidade do texto e focar em termos mais relevantes, são removidas as stopwords, que são palavras comuns e geralmente irrelevantes em uma análise, como artigos e preposições. O algoritmo utiliza uma lista de stopwords para o idioma português.
+
+Além disso, é criado um "stemmer", uma ferramenta que reduz as palavras ao seu radical, simplificando-as. Isso é útil para que palavras derivadas de uma mesma raiz sejam tratadas como equivalentes.
+
+Em seguida, o algoritmo filtra os tokens, removendo aqueles que são muito curtos, a menos que estejam na lista de termos importantes ou sejam dígitos. Caso o token não seja um dígito e não esteja na lista de termos importantes, o algoritmo aplica o stemmer para reduzir o token ao seu radical. Tokens filtrados são então adicionados a uma lista.
+
+Finalmente, os tokens filtrados são unidos em um texto processado, que é a saída final da função. Este texto pré-processado está agora em um formato mais apropriado para ser utilizado em etapas subsequentes de análise ou modelagem.
+
+Esse processo é modelado pelo diagrama da figura \ref{fig:diagrama} e pelo pseudo-código \ref{alg:preprocess-text}.
+
+\end{multicols}
+
+\begin{algorithm}[H]
+\caption{Função preprocess\_text}
+\label{alg:preprocess-text}
+\begin{algorithmic}[1]
+\Function{preprocess\_text}{texto}
+    \State \textbf{Entrada:} texto
+    \State \textbf{Saída:} texto\_processado
+
+    \State texto $\gets$ \textbf{converter\_para\_minusculas}(texto)
+    \State texto $\gets$ \textbf{remover\_pontuacao}(texto)
+    \State tokens $\gets$ \textbf{tokenizar}(texto)
+
+    \State stopwords $\gets$ \textbf{obter\_stopwords}('português')
+    \State stemmer $\gets$ \textbf{criar\_stemmer}('português')
+
+    \State termos\_importantes $\gets$ \{ "Termos", "Importantes"\}
+
+    \State tokens\_filtrados $\gets$ \textbf{lista\_vazia}()
+    
+    \For{cada token \textbf{em} tokens}
+        \If{token \textbf{não está em} stopwords \textbf{e} (comprimento(token) $>$ 2 \textbf{ou} token \textbf{está em} termos\_importantes \textbf{ou} token \textbf{é dígito})}
+            \If{token \textbf{não é dígito} \textbf{e} token \textbf{não está em} termos\_importantes}
+                \State token $\gets$ \textbf{aplicar\_stemming}(stemmer, token)
+            \EndIf
+            \State \textbf{adicionar}(token, tokens\_filtrados)
+        \EndIf
+    \EndFor
+    
+    \State texto\_processado $\gets$ \textbf{unir\_tokens}(tokens\_filtrados)
+    
+    \State \textbf{Retornar} texto\_processado
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Documentação}
+\label{documentação}
+
+\begin{multicols}{2}
+
+No fim, foram gerados 4 arquivos .csv para estudo. Para melhor compreensão, será divido em duas categorias de base de dados.
+
+\begin{enumerate}
+    \item \textbf{Base Separada}: Essa primeira base contém separadamente os enunciados e as alternativas das questões. As colunas do documento .csv dessa categoria são, respectivamente, "Ano", "Enunciado", "Alternativa\_A", "Alternativa\_B", "Alternativa\_C", "Alternativa\_D", "Alternativa\_E" e "Area\_de\_Conhecimento".
+
+    \item \textbf{Base Concatenada}: Essa segunda base contém o enunciado e as alternativas concatenados em uma única coluna. Diferentemente da primeira categoria, as colunas são reduzidas e são, respectivamente, "Ano", "Enunciado\_Alternativa" e "Area\_de\_Conhecimento".
+\end{enumerate}
+
+\subsubsection{Vetorização}
+
+Como parte da metodologia de padronização para aferir o desempenho dos diferentes modelos usados nesse artigo, foi necessário transformar as palavras armazenadas em nosso banco de dados em vetores numéricos. Isso se deve ao fato de que os modelos de aprendizado de máquina compreendem apenas números, e não palavras. Para essa tarefa, utilizou-se um algoritmo amplamente reconhecido e eficaz, conhecido como TF-IDF (Term Frequency-Inverse Document Frequency). O TF-IDF é uma técnica que atribui um peso a cada palavra, refletindo sua importância relativa em uma questão e em todo o conjunto de questões, permitindo uma representação vetorial.
+
+\begin{enumerate}
+    \item Term Frequency (TF): É a frequência de uma palavra em uma questão. Ele indica quantas vezes uma palavra aparece em uma questão específica. Porém, palavras muito comuns podem aparecer frequentemente em todas as questões, o que não necessariamente indica relevância.
+    
+    \item Inverse Document Frequency (IDF): Esta parte do algoritmo ajusta a frequência das palavras com base em quantas questões as contêm. Palavras que aparecem em muitas questões terão sua importância reduzida, enquanto aquelas que aparecem em poucas questões terão sua relevância aumentada.
+\end{enumerate}
+
+Desse momo pode-se utilizar o TF-IDF como padrão de input para as referidas modelagens tendo em vista que o mesmo realiza a transformação de texto bruto em uma matriz de características numericamente ponderadas.
+
+\subsection{Aplicação}
+
+Neste estudo, a metodologia experimental foi projetada para comparar a eficácia de diferentes técnicas de machine learning na tarefa de classificação de questões do ENEM. A primeira etapa consistiu na coleta e pre processamento de dados, como visto na sessão \ref{Materiais} de materiais.
+
+\subsection{Modelagem Utilizada}
+
+\subsubsection{Modelagem clássica}
+
+Com modelagem clássica, é subentendido as técnicas triviais de mineração de texto, e para tal, para esse estudo foram selecionadas três dessas técnicas, as quais são: Naive Bayes, Logistic Regression e Random Forest.
+Para essa implementação dos itens dessa sessão, foi-se adotado o uso da biblioteca scikit-learn e o que ela oferece para essas abordagens. Como o foco desse tópico é abordagens triviais, não foi mudado nada em relação a construção e modelagem das técnicas. Apenas foram usadas nossas bases de dados.
+
+E para tal, foi utilizado os seguintes paramêtros para o treinamento desses modelos:
+
+\begin{table}[H]
+\resizebox{0.5\textwidth}{!}{
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+Modelo & Gerações\\
+\hline
+Naive Bayes & 20\\
+Logistic Regression & 20\\
+Random Forest & 20\\
+
+
+
+\hline
+\end{tabular}
+}
+\caption{Comparação de acurácias geral entre todos os modelos treinados.}
+\label{table:tabela-acuracias}
+\end{table}
+
+\subsubsection{Modelagem Supervisionada}
+
+Aprendizagem supervisionada é um tipo de aprendizado de máquina onde o modelo é treinado com dados rotulados, onde cada entrada está associada com uma saída esperada. Isso quer der dizer que desse modo, o modelo aprende a mapear corretamente as entradas para as saídas, minimizando o erro nas previsões futuras baseado em um conjunto de dados de treinamento.
+
+Nesse estudo, será analisado as Redes Neurais Recorrentes(RNNs) e os modelos de Redes Neurais Densas(Dense Models).
+
+\begin{enumerate}
+    \item \textbf{Redes Neurais Recorrentes}: As RNNS são eficazes para dados sequencias como imagens, áudios e texto, para esse caso, pois permitem que informações de estados anteriores influenciem previsões futuras, de forma a capturar padrões e dependências ao longo do tempo.
+    \item \textbf{Redes Neurais Densas}: Os Dense Models é um modelo totalmente conectado, um tipo de arquitetura onde cada neurônio de uma camada da rede neural está conectado a todos os neurônios da cama seguinte e é amplamente utilizado para tarefas de classificação.
+\end{enumerate}
+
+Para a implementação desses modelos, foi utilizado a bilioteca keras do TensorFlow, os algoritmos foram treinados utilizando entropia cruzada como função de perda, para medir a diferença entre a distribuição prevista pelo modelo e a distribuição real. O objetivo é minimizar essa função para melhorar a precisão das previsões. Em RNNs ou modelos densos, a entropia cruzada é útil para ajustar os pesos do modelo, especialmente em problemas de classificação.
+
+\begin{table}[H]
+\resizebox{0.5\textwidth}{!}{
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Modelo} & \textbf{Nome da Entrada} & \textbf{Valor da Entrada}\\
+\hline
+\textbf{MLP \& RNN} & \textbf{Dimensão da entrada} & X\_train.shape[1]\\
+& \textbf{Dimensão da saída} & 4\\
+& \textbf{Camadas densas} & [64, 32, 64]\\
+& \textbf{Épocas} & 6\\
+& \textbf{Tamanho da Batch} & 32\\
+\hline
+\textbf{RNN} & \textbf{Unidades RNN} & 64\\
+
+\hline
+\end{tabular}
+}
+\caption{Parâmetros e inputs dos modelos MLP e RNN utilizados no experimento.}
+\label{table:parametros-modelos}
+\end{table}
+
+\end{multicols}
+
+\subsubsection{Modelagem Generativa}
+
+\begin{multicols}{2}
+
+Inicialmente, foi gerada uma chave de acesso à API do Google Gemini, versão 1.5, que permitiu realizar requisições por meio de prompt engineering para a inteligência artificial. Contudo, para evitar ultrapassar os limites impostos pelo modelo PRO, que restringe a 2 envios por minuto e 50 por dia, essa versão mostrou-se inviável para o propósito desta atividade. Para contornar essa limitação, optou-se pelo modelo Flash, que, embora apresente poucas diferenças em relação ao modelo PRO, permite um volume significativamente maior de requisições: até 15 por minuto e 1.500 por dia.
+
+Além disso, utilizamos as quatro bases de dados apresentadas na subseção \ref{documentação}, separando as classes existentes e associando-as a inteiros de 0 a 3, conforme segue: Ciências Humanas = 0, Ciências da Natureza = 1, Linguagens = 2 e Matemática = 3. Esse procedimento visou a facilitar o tratamento e análise dos resultados.
+
+Para que não fosse criado nenhum histórico no modelo generativo, coisa essa que poderia enviesar as respostas do modelo foi utilizada a função de envio único do modelo, juntamente com a mensagem a seguir: "você receberá uma questão de uma prova, quero que você classifique entre Linguagens = 0, Ciências Humanas = 1, Ciências da Natureza = 2, Matemática = 3, lembrando que para considerar linguagens pode ser uma pergunta de inglês, português ou espanhol. Para me fornecer a saída, basta unicamente escrever o número correspondente. A questão é:", adicionando a peguntá em questão ao final da solicitação.
+
+O resultado vem no formato de string sendo necessário converte-lo e retirá-lo da string em meio a os outros carácteres para para extrair o dado, e realzar as analises necessárias. Toda a estrutura de mencionada e realiza em loop ate preencher toda a base de dados como demonstra o diagrama a seguir.
+
+\end{multicols}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{imagens/Diagrama Generative AI.png}
+    \caption{Diagrama Da Metodologia Gemini}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{Modelagem Genética}
+
+\begin{multicols}{2}
+
+O algoritmo proposto nesse estudo será descrito a seguir, para esta abordagem, foi utilizada a biblioteca Keras, integrada ao TensorFlow, para a criação da rede MLP (Multi Layer Perceptron). Já como algoritmo otimizador, optou-se por uma arquitetura específica dentro da área de pesquisa de algoritmos genéticos, descrita a seguir.
+
+\vspace{1em}
+\textbf{Algoritmo Evolutivo EE(d)}
+\vspace{1em}
+
+Para melhor entendimento, tome EE como Estratégia Evolutiva. Nesta variante do algoritmo evolutivo, chamado de \textit{EE(d)}, os progenitores não são preservados na próxima geração mas sim os descendentes gerados a partir deles, garantindo uma maior exploração das possibilidades do problema. O processo é descrito pelos seguintes passos:
+
+Antes de iniciar a descrição do modelo, vale a pena salientar que a avaliação dos indivíduos é feita através de um sistema de treinamento supervisionado, onde a acurácia das respostas é utilizada para medir a eficiência do indivíduo em questão. Os modelos utilizados nesse treinamento são cópias dos originais, de modo a garantir que não interfiram na geração vigente.
+
+\end{multicols}
+
+\begin{itemize}
+    \item \textbf{Entrada}: São fornecidos três parâmetros principais:
+    \begin{itemize}
+        \item $t$: número total de indivíduos (progenitores $p$ e descendentes $d$).
+        \item $p$: conjunto de progenitores.
+        \item $a$: taxa de chance de mutação mutação.
+    \end{itemize}
+
+    \item Inicialmente criamos todos os \textbf{t} indivíduos aleatoriamente tanto no valor dos neurônios quanto em numero de camadas, iniciando suas redes neurais.
+
+    Após essa inicialização, o seguinte \textbf{loop} ocorre:
+
+\begin{itemize}
+    \item \textbf{Avaliação dos modelos}: Os modelos são avaliados com base em sua acurácia, juntamente com a seleção dos \textbf{p} melhores como pais ou progenitores.
+    
+    \item \textbf{Geração de descendentes}: Para cada progenitor $p_n$, um descendente $nv$ é gerado. O descendente é criado utilizando as redes neurais de dois progenitores escolhidos aleatoriamente. A geração dos descendentes é feita de maneira cíclica:
+
+    \textbf{Crossover}: Para cada par de progenitores selecionados, um descendente é gerado através do crossover dos parâmetros das redes neurais dos progenitores. O crossover é dado pela equação:
+    
+    \begin{equation}
+    nv = \text{random.choice}(\text{rede\_neural.p1}_n.\text{pr}, \text{rede\_neural.p2}_n.\text{pr})
+    \end{equation}
+    
+    Onde \textit{random.choice} escolhe aleatoriamente os parâmetros da rede neural entre os dois progenitores $p1_n$ e $p2_n$, criando um descendente $nv$ que herda os parâmetros de um dos progenitores. Esse descendente, então, serve como base para a geração da próxima geração.
+
+    
+    \item \textbf{Mutação}: Após a geração dos descendentes, aplica-se uma mutação aos parâmetros da rede neural de cada descendente $nv$. A mutação é aplicada com uma chance de 10\% no caso dessa aplicação, e é dada pela equação:
+    
+    \begin{equation}
+    \text{rede\_neural.nv}_n.\text{pr} \leftarrow \text{random.sample}(\text{dense\_layers\_range}, \text{random.randint}(1, 3))
+    \end{equation}
+    
+    Onde \textit{random.sample} seleciona aleatoriamente um conjunto de camadas densas da rede neural, de tamanho variável (entre 1 e 3), substituindo as camadas da rede neural do descendente $nv$.
+    
+
+    \item \textbf{Resultado final}: A nova geração é composta tanto pelos progenitores originais quanto pelos descendentes gerados e mutados. Desta forma, o conjunto de indivíduos da próxima geração preserva a diversidade dos progenitores enquanto incorpora variações introduzidas pelos descendentes.
+\end{itemize}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{imagens/Diagrama genetico.png}
+    \caption{Representação do processo do algoritmo evolutivo.}
+    \label{diagram:evolutive}
+\end{figure}
+
+    \item O LOOP deve ser reinicializado ate que a condição de parada seja atendida, no caso deste artigo o numero de gerações seja satisfatório.
+\end{itemize}
+
+\begin{multicols}{2}
+
+Esse processo, assim descrito no diagrama \ref{diagram:evolutive}, não permite a coexistência de progenitores e descendentes na geração seguinte, o que dificulta manter as características negativas dos progenitores enquanto explora novas soluções através da mutação e cruzamento dos descendentes.
+
+\begin{table}[H]
+\centering
+\resizebox{0.5\textwidth}{!}{
+\begin{tabular}{|l|r|r|}
+\hline
+\textbf{Nome da Entrada} & \textbf{Valor da Entrada}\\
+\hline
+\textbf{Dimensão da entrada} & X\_train.shape[1]\\
+\textbf{Dimensão da saída} & 4\\
+\textbf{Tamanho da População} & 10\\
+\textbf{Gerações} & 5\\
+\textbf{Probabilidade de mutação} & 10\%\\
+\textbf{Número de Progenitores} & 50\%\\
+\textbf{Camadas densas} & [64, 32, 16, 8]\\
+
+\hline
+\end{tabular}
+}
+\caption{Parâmetros e inputs do modelo evolutivo proposto no experimento.}
+\label{table:parametros-modelos}
+\end{table}
+
+\end{multicols}
+
+\section{Resultados}
+
+\begin{table}[H]
+\resizebox{\textwidth}{!}{
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+Modelo & Só Enunciado & Só Enunciado PP & Base Concatenada & Base Concatenada PP \\
+\hline
+Naive Bayes & 0.84 & 0.85 & 0.85 & 0.89 \\
+Logistic Regression & 0.81 & 0.85 & 0.85 & 0.89 \\
+Random Forest & 0.75 & 0.77 & 0.76 & 0.83 \\
+Gemini & 0.81 & 0.77 & 0.81 & 0.76 \\
+Modelo Denso & 0.83 & 0.85 & 0.88 & 0.90 \\
+Modelo RNN & 0.82 & 0.83 & 0.83 & 0.91 \\
+Algoritmo Genético & 0.86 & 0.87 & 0.90 & 0.94 \\
+
+
+\hline
+\end{tabular}
+}
+\caption{Comparação de acurácias geral entre todos os modelos treinados.}
+\label{table:tabela-acuracias}
+\end{table}
+
+\begin{multicols}{2}
+
+A tabela \ref{table:tabela-acuracias} realiza uma analise comparativa entre as acurácias dos modelos citados desse estudo. 
+A seguir será debatido as motivações que motivaram o possível aumento e decrescimento da acurácia de cada modelo, assim como a apresentação de suas respectivas matrizes de confusão para demonstrar quão grave foi os erros de cada modelo, partindo do ponto onde assumimos que Matemática e Ciências da Natureza estão mais próximas textualmente falando, assim como Linguagens e Ciências Humanas.
+
+Os resultados deste estudo mostraram diferenças significativas no desempenho entre os modelos tradicionais e modernos de machine learning para a classificação de questões do ENEM. Os modelos baseados em redes neurais (Modelos Densos e RNNs) demonstraram, de forma geral, melhor desempenho em comparação aos métodos tradicionais, como Naive Bayes, Regressão Logística e Random Forest, especialmente quando utilizados com a base de dados pré-processada e concatenada. Observou-se que a precisão média dos modelos de redes neurais variou de 83\% a 91\%, enquanto os métodos tradicionais alcançaram entre 75\% e 89\%.
+
+Além disso, a utilização de técnicas de pré-processamento, como remoção de stopwords e aplicação de stemming, mostrou-se eficaz na melhoria da precisão dos modelos tradicionais. A base de dados concatenada e pré-processada resultou em aumentos de precisão para todos os modelos, especialmente para a Regressão Logística e o Naive Bayes, que alcançaram melhorias de até 4\%.
+
+Quando comparados, os modelos tradicionais ainda se mostraram competitivos em certos cenários. Por exemplo, o Naive Bayes apresentou desempenho razoável em situações onde o custo computacional e a simplicidade do modelo eram prioridades. No entanto, técnicas mais avançadas, como as Redes Neurais Densas e o RNNs, mostraram-se mais eficazes para lidar com a complexidade e a ambiguidade das questões, capturando padrões complexos de maneira mais eficiente.
+
+Os resultados indicaram que a abordagem baseada em algoritmos genéticos alcançou uma acurácia de até 94\% quando aplicada à base de dados concatenada e pré-processada. Isso representa uma melhoria significativa em comparação com os modelos tradicionais (como Naive Bayes e Regressão Logística), e até mesmo em relação a outros modelos modernos, como Redes Neurais Densas (90\%) e Redes Neurais Recorrentes (91\%).
+
+Essa vantagem pode ser atribuída à capacidade dos algoritmos evolutivos de explorar um espaço de soluções mais amplo, gerando diversas variações nas configurações de redes neurais, que são continuamente refinadas através do processo de seleção dos melhores agentes e da aplicação de mutações controladas. Além disso, a flexibilidade do algoritmo em adaptar suas soluções às características do problema possibilitou um ajuste mais preciso às nuances das questões do ENEM, capturando melhor a complexidade e a ambiguidade do texto.
+
+Em síntese, a modelagem evolutiva mostrou-se uma ferramenta poderosa para resolver problemas de classificação de texto em domínios complexos, como o educacional, oferecendo uma combinação de precisão e eficiência computacional.
+
+
+\end{multicols}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{imagens/lista_enum_1a1.png}
+    \caption{Matriz de Confusão da API do Gemini usando a base contendo apenas os enunciados das questões.}
+    \label{mat:geminienum}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{imagens/lista_1a1.png}
+    \caption{Matriz de Confusão da API do Gemini usando a base contendo toda a informação das questões.}
+    \label{mat:gemini}
+\end{figure}
+
+\begin{multicols}{2}
+
+Analisando as matrizes de confusão \ref{mat:geminienum} e \ref{mat:gemini}, verificou-se que os erros mais frequentes ocorreram entre as áreas de Matemática e Ciências da Natureza, e entre Linguagens e Ciências Humanas. Esses erros sugerem que a proximidade semântica entre essas categorias pode influenciar a precisão dos modelos. Por exemplo, questões com conteúdo matemático, mas apresentadas em contextos de ciências naturais, confundiram vários modelos.
+
+O modelo Gemini mostrou-se capaz de interpretar questões complexas em linguagem natural e de categorizá-las com um nível razoável de precisão. No entanto, seu desempenho foi relativamente inferior ao de alguns modelos supervisionados tradicionais e modernos quando se considerou a base de dados pré-processada e concatenada, sugerindo que melhorias no treinamento e na configuração de entrada poderiam ser exploradas em estudos futuros.
+
+\end{multicols}
+\section{Conclusão}
+\begin{multicols}{2}
+
+Este estudo demonstrou que o uso de técnicas modernas de \textit{machine learning}, especialmente as baseadas em \textit{redes neurais} e \textit{algoritmos evolutivos}, oferece vantagens significativas na classificação automática de questões do ENEM por área de conhecimento. Em particular, a abordagem evolutiva, representada pela \textit{estratégia evolutiva EE(d)}, mostrou-se extremamente eficaz, alcançando a maior precisão entre os modelos avaliados, com uma acurácia de até 94\%. Essa técnica, que simula a evolução natural, foi capaz de explorar soluções complexas e ajustar de forma precisa as redes neurais, destacando-se como uma ferramenta poderosa para tarefas de classificação de texto.
+
+No entanto, os modelos tradicionais, como Naive Bayes e Regressão Logística, continuam a ser uma opção viável em cenários específicos, especialmente quando os dados são limitados ou o custo computacional é uma preocupação significativa. A pesquisa também identificou que o pré-processamento dos dados é uma etapa crítica para melhorar a precisão dos modelos, sugerindo que técnicas de limpeza e preparação de dados devem ser cuidadosamente consideradas em futuras implementações.
+
+Em termos de implicações práticas, os resultados deste estudo oferecem orientações valiosas para pesquisadores e profissionais que buscam implementar soluções automáticas de classificação de texto em contextos educacionais. Este estudo também ressalta a importância de escolher o modelo adequado com base nas características específicas dos dados e nos requisitos do problema.
+
+\end{multicols}
+
+\bibliographystyle{plain}
+
+\bibliography{bib/greenwade93, bib/chai2020description, bib/zhang2018learning, bib/kamath2018comparative, bib/hassan2022analytics, bib/wagh2021comparative, bib/albadr2020genetic, bib/goldberg2013genetic, bib/mirjalili2019genetic, bib/asgarnezhad2022new, bib/campos2019text, bib/hai2023evaluation, bib/shah2020comparative, bib/qiang2022tiny, bib/ekolle2023genco, bib/korde2012text, bib/dogra2022complete, bib/guven2024performance}
+
+\end{document}

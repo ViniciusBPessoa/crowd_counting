@@ -47,5 +47,8 @@ Thumbs.db
 .vscode/
 .idea/
 *.swp
-Artigo/EXPLICACAO_ARTIGO.md
-Artigo/artigo_texto.txt
+na/Artigo/EXPLICACAO_ARTIGO.md
+na/Artigo/artigo_texto.txt
+
+# Claude Code (configuração local)
+.claude/
